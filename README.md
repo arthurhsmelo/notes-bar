@@ -4,6 +4,7 @@ A minimal notes app that lives in the macOS menu bar, built around a daily rhyth
 
 - **Today, Tomorrow, Later this month, Later this year** — write during the day under Today; drag notes between sections.
 - **Morning review** — the first time you open it each day, leftover notes come up one by one. Press `1`–`4` to send each to a section, `⌫` to mark it done.
+- **Done list** — check a note off with its circle; the next morning review moves finished notes to the Done list, grouped by day. Restore any of them with one click.
 - **Quick capture** — `⌥⌘N` from any app opens a small bar; `⇥` picks where the note goes, `⏎` saves.
 - **Folders** — plain note lists for a dev cycle or meetings; archive them when they're over.
 

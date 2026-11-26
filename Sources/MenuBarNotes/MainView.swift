@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Screen { case main, review, folders }
+enum Screen { case main, review, folders, done }
 
 struct RootView: View {
     @EnvironmentObject private var store: NotesStore
@@ -12,6 +12,7 @@ struct RootView: View {
             case .main: MainView(screen: $screen)
             case .review: ReviewView(screen: $screen)
             case .folders: FoldersView(screen: $screen)
+            case .done: DoneView(screen: $screen)
             }
         }
         .frame(width: 400, height: 580)
@@ -114,12 +115,14 @@ struct MainView: View {
             Spacer()
 
             IconButton(systemName: "sun.max", help: "Morning review") { screen = .review }
+            IconButton(systemName: "checkmark.circle", help: "Done list") { screen = .done }
             IconButton(systemName: "magnifyingglass", help: "Search") {
                 if searching { closeSearch() } else { searching = true; searchFocused = true }
             }
             Menu {
                 Button("Morning review") { screen = .review }
                 Button("Quick note  ⌥⌘N") { CaptureController.shared.show() }
+                Button("Done list") { screen = .done }
                 Button("Folders…") { screen = .folders }
                 Divider()
                 Button("Open data folder") { NSWorkspace.shared.open(store.dataDirectory) }

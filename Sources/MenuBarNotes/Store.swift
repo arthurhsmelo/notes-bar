@@ -35,6 +35,13 @@ struct Note: Identifiable, Codable, Equatable {
     var createdAt = Date()
     /// When the note last landed in its current section. Drives the morning review.
     var movedAt = Date()
+    /// When it was checked off.
+    var completedAt: Date?
+    /// When it went to the Done list. Notes there are hidden from sections and folders.
+    var archivedAt: Date?
+
+    var isArchived: Bool { archivedAt != nil }
+    var finishedAt: Date { completedAt ?? archivedAt ?? movedAt }
 }
 
 struct Folder: Identifiable, Codable, Equatable {
@@ -107,10 +114,15 @@ final class NotesStore: ObservableObject {
     var archivedFolders: [Folder] { folders.filter { !$0.isDaily && $0.archived } }
 
     func notes(in folderID: UUID, section: DaySection? = nil) -> [Note] {
-        notes.filter { $0.folderID == folderID && (section == nil || $0.section == section) }
+        notes.filter { !$0.isArchived && $0.folderID == folderID && (section == nil || $0.section == section) }
     }
 
-    func count(in folderID: UUID) -> Int { notes.filter { $0.folderID == folderID }.count }
+    func count(in folderID: UUID) -> Int { notes(in: folderID).count }
+
+    /// The Done list, most recently finished first.
+    var archivedNotes: [Note] {
+        notes.filter(\.isArchived).sorted { $0.finishedAt > $1.finishedAt }
+    }
 
     func note(_ id: UUID) -> Note? { notes.first { $0.id == id } }
 
@@ -131,7 +143,8 @@ final class NotesStore: ObservableObject {
     var staleNotes: [Note] {
         let start = Calendar.current.startOfDay(for: Date())
         return notes.filter {
-            $0.folderID == daily.id && ($0.section == .today || $0.section == .tomorrow) && $0.movedAt < start
+            !$0.isArchived && $0.folderID == daily.id
+                && ($0.section == .today || $0.section == .tomorrow) && $0.movedAt < start
         }
     }
 
@@ -153,15 +166,55 @@ final class NotesStore: ObservableObject {
         for item in items {
             switch choices[item.id] {
             case .done:
-                notes.removeAll { $0.id == item.id }
+                archiveInPlace(item.id)
             case .section(let s):
                 moveInPlace(item.id, folderID: daily.id, section: s)
             case nil:
                 moveInPlace(item.id, folderID: daily.id, section: .today)
             }
         }
+        // Notes checked off before today anywhere else (Month, Year, folders) go to the Done list too.
+        let start = Calendar.current.startOfDay(for: Date())
+        for note in notes where note.done && !note.isArchived && note.finishedAt < start {
+            archiveInPlace(note.id)
+        }
         lastReviewDay = Date()
         save()
+    }
+
+    // MARK: Done list
+
+    func archive(_ id: UUID) {
+        archiveInPlace(id)
+        save()
+    }
+
+    /// Takes a note off the Done list and puts it back where it was, unchecked.
+    func restore(_ id: UUID) {
+        guard let i = notes.firstIndex(where: { $0.id == id }) else { return }
+        let note = notes[i]
+        let folderExists = folders.contains { $0.id == note.folderID }
+        notes[i].done = false
+        notes[i].completedAt = nil
+        notes[i].archivedAt = nil
+        if folderExists && (note.folderID != daily.id || note.section != nil) {
+            moveInPlace(id, folderID: note.folderID, section: note.section)
+        } else {
+            moveInPlace(id, folderID: daily.id, section: .today)
+        }
+        save()
+    }
+
+    func clearDoneList() {
+        notes.removeAll(where: \.isArchived)
+        save()
+    }
+
+    private func archiveInPlace(_ id: UUID) {
+        guard let i = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[i].done = true
+        if notes[i].completedAt == nil { notes[i].completedAt = Date() }
+        notes[i].archivedAt = Date()
     }
 
     func skipReview() {
@@ -193,6 +246,7 @@ final class NotesStore: ObservableObject {
     func toggleDone(_ id: UUID) {
         guard let i = notes.firstIndex(where: { $0.id == id }) else { return }
         notes[i].done.toggle()
+        notes[i].completedAt = notes[i].done ? Date() : nil
         save()
     }
 

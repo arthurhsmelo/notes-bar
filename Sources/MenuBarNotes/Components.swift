@@ -39,7 +39,9 @@ struct NoteRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Button {
-                withAnimation(.easeOut(duration: 0.12)) { store.toggleDone(note.id) }
+                withAnimation(.easeOut(duration: 0.12)) {
+                    if note.isArchived { store.restore(note.id) } else { store.toggleDone(note.id) }
+                }
             } label: {
                 Image(systemName: note.done ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 14, weight: .regular))
@@ -93,6 +95,7 @@ struct NoteRow: View {
     }
 
     private var locationLabel: String {
+        if note.isArchived { return "Done list" }
         let folder = store.folderName(note.folderID)
         if let section = note.section { return "\(folder) / \(section.short)" }
         return folder
@@ -107,7 +110,20 @@ struct NoteRow: View {
     }
 
     @ViewBuilder private var menu: some View {
+        if note.isArchived {
+            Button("Restore") { store.restore(note.id) }
+            Divider()
+            Button("Delete", role: .destructive) { store.delete(note.id) }
+        } else {
+            activeMenu
+        }
+    }
+
+    @ViewBuilder private var activeMenu: some View {
         Button(note.done ? "Mark not done" : "Mark done") { store.toggleDone(note.id) }
+        if note.done {
+            Button("Move to Done list") { store.archive(note.id) }
+        }
         Menu("Move to") {
             ForEach(DaySection.allCases) { section in
                 Button(section.title) { store.move(note.id, to: section) }
