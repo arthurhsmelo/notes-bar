@@ -15,7 +15,7 @@ Notes are stored locally in `~/Library/Application Support/MenuBarNotes/notes.js
 brew install --cask arthurhsmelo/tap/notes-bar
 ```
 
-Requires macOS 14 or later on Apple silicon.
+Requires macOS 14 or later, on Apple silicon or Intel.
 
 The app isn't signed with an Apple Developer ID, so the first time you open it macOS says it can't verify the developer. Open **System Settings › Privacy & Security**, scroll down, and click **Open Anyway** next to Notes Bar. You only need to do this once per install.
 

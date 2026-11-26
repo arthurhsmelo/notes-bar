@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds "Notes Bar.app" (release, Apple silicon) into ./dist.
+# Builds "Notes Bar.app" (release, universal: Apple silicon + Intel) into ./dist.
 # Usage: ./build-app.sh [version]            build only
 #        ./build-app.sh [version] --install  build, copy to /Applications, launch
 set -euo pipefail
@@ -8,13 +8,16 @@ cd "$(dirname "$0")"
 VERSION="${1:-0.0.0-dev}"
 [[ "$VERSION" == --install ]] && { VERSION="0.0.0-dev"; set -- "$VERSION" --install; }
 
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)/MenuBarNotes"
+BINS=()
+for ARCH in arm64 x86_64; do
+  swift build -c release --arch "$ARCH"
+  BINS+=("$(swift build -c release --arch "$ARCH" --show-bin-path)/MenuBarNotes")
+done
 
 APP="dist/Notes Bar.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
-cp "$BIN" "$APP/Contents/MacOS/MenuBarNotes"
+lipo -create "${BINS[@]}" -output "$APP/Contents/MacOS/MenuBarNotes"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
