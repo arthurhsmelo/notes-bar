@@ -38,14 +38,19 @@ struct NoteRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Button { store.toggleDone(note.id) } label: {
-                Text("–")
-                    .foregroundStyle(.secondary)
-                    .frame(width: 10)
+            Button {
+                withAnimation(.easeOut(duration: 0.12)) { store.toggleDone(note.id) }
+            } label: {
+                Image(systemName: note.done ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundStyle(note.done ? Color.focusBlue : Color.secondary)
+                    .frame(width: 16, height: 16)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
             .help(note.done ? "Mark not done" : "Mark done")
+            .accessibilityLabel(note.done ? "Mark not done" : "Mark done")
 
             VStack(alignment: .leading, spacing: 2) {
                 if note.done {

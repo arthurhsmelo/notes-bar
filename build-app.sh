@@ -16,7 +16,8 @@ done
 
 APP="dist/Notes Bar.app"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 lipo -create "${BINS[@]}" -output "$APP/Contents/MacOS/MenuBarNotes"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
@@ -29,6 +30,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>io.github.arthurhsmelo.notes-bar</string>
   <key>CFBundleExecutable</key><string>MenuBarNotes</string>
   <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
   <key>CFBundleVersion</key><string>${VERSION}</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
